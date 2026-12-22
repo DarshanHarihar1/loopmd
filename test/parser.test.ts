@@ -92,6 +92,19 @@ describe("parseLoop — verifiers", () => {
     expect(anyTrue.ir?.verifiers.every((v) => v.any === true)).toBe(true);
   });
 
+  it("keeps a quoted '#' argument and still strips a trailing comment", () => {
+    const { ir, diagnostics } = parseLoop(
+      loop(`## Verify with
+- run: npm test -- --testNamePattern "issue #123"
+- run: npm run lint # ci only`),
+    );
+    expect(diagnostics).toEqual([]);
+    expect(ir?.verifiers).toEqual([
+      { kind: "run", cmd: 'npm test -- --testNamePattern "issue #123"', any: false },
+      { kind: "run", cmd: "npm run lint", any: false },
+    ]);
+  });
+
   it("reports an unknown verifier kind with a located diagnostic", () => {
     const { ir, diagnostics } = parseLoop(loop(`## Verify with\n- screenshot: home.png`));
     expect(ir).toBeUndefined();

@@ -103,10 +103,26 @@ function splitKeyValue(item: string): { key: string; value: string } | undefined
   return { key, value };
 }
 
-// Remove a trailing markdown comment (" # ...") while leaving inline '#' (e.g. in URLs) alone.
+// Remove a trailing markdown comment (" # ...") while leaving inline '#' (e.g. in URLs)
+// and '#' inside single/double quotes (e.g. --testNamePattern "issue #123") alone.
 function stripTrailingComment(value: string): string {
-  const m = /\s+#.*$/.exec(value);
-  return m ? value.slice(0, m.index) : value;
+  let quote: string | undefined;
+  for (let i = 0; i < value.length; i++) {
+    const ch = value[i]!;
+    if (quote !== undefined) {
+      if (ch === "\\" && quote === '"')
+        i++; // escaped char inside double quotes
+      else if (ch === quote) quote = undefined;
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (ch === "#" && i > 0 && /\s/.test(value[i - 1]!)) {
+      // Comment starts at the whitespace before '#'; trim back over it.
+      let end = i;
+      while (end > 0 && /\s/.test(value[end - 1]!)) end--;
+      return value.slice(0, end);
+    }
+  }
+  return value;
 }
 
 function parseBool(value: string): boolean {
